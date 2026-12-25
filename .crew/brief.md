@@ -39,7 +39,9 @@ There is no server, build step, API route or environment variable.
 - Change source only for a reproduced bug. If nothing is broken, making no code change is a valid result.
 - Report commands run, real pass/fail counts, and any errors verbatim. Never weaken or delete a test to get a pass.
 
+## Finished work
+- edge-tests by sagarchhikara: # edge-tests - Built: `test/edge-cases.test.js` (CommonJS, `node:test`, `node:assert/strict`) covering requested edge cases. - Cases: `odd`/`n`/`3`/`-n+3`/`3n`/count 0; invalid `"foo"` throws from `matchingIndices` and `compileNthRule`; `compileNthRule("even")` returns fn false@0 true@1. - Commands: `npm ci` (ok; 1 high vuln reported by npm, no audit fix run), `npm test` (node --test). - Result: 11 tests, 11 pass, 0…
+
 ## Other tasks
-- run-debug: Run and debug project [src/index.js] not started
-- edge-tests: Add edge case tests [test/edge-cases.test.js] not started
+- run-debug: Run and debug project [src/index.js] Chirag Dawra is on it
 - final-check: Final run and fixes [src/index.js, test/index.test.js, test/edge-cases.test.js, README.md] not started
