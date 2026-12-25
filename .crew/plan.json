@@ -1,0 +1,51 @@
+{
+  "contracts": "## Goal\nRun, debug and test the existing `patchproof-demo` npm project. All work is assigned to the laptop `sagarchhikara`. This is a small check-and-fix job, not a rewrite.\n\n## Layout\n- `src/index.js`: the library, CommonJS with `\"use strict\"`\n- `test/index.test.js`: existing tests, keep them passing\n- `test/edge-cases.test.js`: new edge case tests\n- `package.json`, `package-lock.json`: do not change\n- `README.md`: only the final task may change it\n\n## Public API (names and signatures must not change)\n- `compileNthRule(formula: string): (index: number) => boolean`\n  - Returns the `nth-check` matcher. Indices are zero-based, while CSS positions are one-based, so `2n+1` matches index 0.\n- `matchingIndices(formula: string, count: number): number[]`\n  - Returns ascending zero-based matches in the range `0 <= i < count`.\n- Export: `module.exports = { compileNthRule, matchingIndices }`\n\nInvalid formulas throw the error raised by `nth-check`. Do not swallow or wrap it.\n\n## Dependency rule\n`nth-check` is pinned to 1.0.2 ON PURPOSE: the README says this demo needs the known vulnerability GHSA-rp65-9cf3-cjxr. Do not upgrade it, run `npm audit fix`, or add dependencies. Mention audit warnings in the report only. Do not write tests with attack strings or long inputs that trigger slow regex behaviour.\n\n## Commands\n- Install: `npm ci`\n- Test: `npm test` (runs `node --test`)\n- Smoke run: `node -e \"const m=require('./src/index.js'); console.log(m.matchingIndices('2n+1', 6))\"` should print `[ 0, 2, 4 ]`\n\nThere is no server, build step, API route or environment variable.\n\n## Conventions\n- Use only `node:test` and `node:assert/strict` for tests, with 2-space indentation, double quotes and semicolons.\n- Do not commit `node_modules`.\n- Change source only for a reproduced bug. If nothing is broken, making no code change is a valid result.\n- Report commands run, real pass/fail counts, and any errors verbatim. Never weaken or delete a test to get a pass.",
+  "hires": [],
+  "tasks": [
+    {
+      "id": "run-debug",
+      "title": "Run and debug project",
+      "prompt": "Run and debug the existing Node.js project in this repository. Read README.md, package.json, src/index.js and test/index.test.js first. Then:\n1. Record `node --version` and `npm --version`.\n2. Run `npm ci`, then `npm test`, and record the results.\n3. Run the smoke command: `node -e \"const m=require('./src/index.js'); console.log(m.matchingIndices('2n+1', 6))\"`. It should print `[ 0, 2, 4 ]`.\n4. Also try the formulas `even`, `odd`, `n`, `3`, `-n+3` and an invalid one such as `foo`, plus counts 0 and 1, and compare the results with the API in the contracts.\n5. If something fails, find the root cause and make the smallest fix in src/index.js. Keep the exported names and signatures. If nothing is broken, change nothing.\nDo not edit tests, README.md, package.json or package-lock.json. Do not upgrade nth-check: its vulnerable version is deliberate. If a failure is caused by the local environment (for example an old Node version or no network), report it instead of working around it in code.\nDone when the install, tests and smoke run have been executed and you have reported the versions, commands, actual output, any bug found with its root cause, and any fix.",
+      "owns": [
+        "src/index.js"
+      ],
+      "dependsOn": [],
+      "role": "builder",
+      "assignee": "sagarchhikara",
+      "provider": "claude",
+      "split": false
+    },
+    {
+      "id": "edge-tests",
+      "title": "Add edge case tests",
+      "prompt": "Add edge case tests for this small Node.js library in a new file, test/edge-cases.test.js. Read src/index.js and test/index.test.js first and follow their style (CommonJS, node:test, node:assert/strict). Run `npm ci` before testing.\nCover these with short, clearly named tests:\n- `matchingIndices(\"odd\", 6)` is `[0, 2, 4]`\n- `matchingIndices(\"n\", 4)` is `[0, 1, 2, 3]`\n- `matchingIndices(\"3\", 6)` is `[2]`\n- `matchingIndices(\"-n+3\", 6)` is `[0, 1, 2]`\n- `matchingIndices(\"3n\", 9)` is `[2, 5, 8]`\n- a count of 0 returns `[]`\n- an invalid formula such as `\"foo\"` throws from both exported functions\n- `compileNthRule(\"even\")` returns a function that is false for index 0 and true for index 1\nDo not use long or malicious regex inputs. Change only test/edge-cases.test.js; do not edit src, the existing test, README.md or the package files, and do not upgrade nth-check.\nRun `npm test`. If a test fails, first check whether your expectation is wrong under the zero-based index rule. If it reveals a real source bug, keep the correct test and report the failure with its exact output; do not hide it.\nDone when the file exists, the full suite has been run, and you have reported the pass/fail counts.",
+      "owns": [
+        "test/edge-cases.test.js"
+      ],
+      "dependsOn": [],
+      "role": "tester",
+      "assignee": "sagarchhikara",
+      "provider": "opencode",
+      "split": false
+    },
+    {
+      "id": "final-check",
+      "title": "Final run and fixes",
+      "prompt": "Do the final verification of this small Node.js project after the debugging and edge case test work has been merged. Read src/index.js, both files in test/, and README.md.\n1. From a clean install, run `npm ci` and `npm test`. Both test/index.test.js and test/edge-cases.test.js must run.\n2. Run `node -e \"const m=require('./src/index.js'); console.log(m.matchingIndices('2n+1', 6))\"` and confirm it prints `[ 0, 2, 4 ]`.\n3. If anything fails, find the root cause and make the smallest correct fix in src or test. Keep the exported names and signatures, and do not delete or weaken a valid test. Rerun everything after a fix.\n4. Check that the README's run instructions work, and correct them only if they are wrong.\n5. Check `git status` to make sure node_modules and stray files are not included.\nDo not change package.json or package-lock.json, and do not upgrade nth-check: version 1.0.2 is deliberately vulnerable for this demo.\nDone when the install, full test suite and smoke run succeed, or a blocker is clearly reported. Finish with a short report of the commands run, actual test counts, bugs found and fixed, files changed, and the known deliberate nth-check vulnerability.",
+      "owns": [
+        "src/index.js",
+        "test/index.test.js",
+        "test/edge-cases.test.js",
+        "README.md"
+      ],
+      "dependsOn": [
+        "run-debug",
+        "edge-tests"
+      ],
+      "role": "tester",
+      "assignee": "sagarchhikara",
+      "provider": "claude",
+      "split": false
+    }
+  ]
+}
