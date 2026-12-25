@@ -1,34 +1,61 @@
 ## Goal
-Run, debug and test the existing `patchproof-demo` npm project. All work is assigned to the laptop `sagarchhikara`. This is a small check-and-fix job, not a rewrite.
+Add a small browser UI to `patchproof-demo`: type an nth formula and an item count, and see which items match. The repo had no UI before this. All work is assigned to the laptop `anirudh`.
 
 ## Layout
-- `src/index.js`: the library, CommonJS with `"use strict"`
-- `test/index.test.js`: existing tests, keep them passing
-- `test/edge-cases.test.js`: new edge case tests
-- `package.json`, `package-lock.json`: do not change
-- `README.md`: only the final task may change it
+- `src/index.js`: existing library. Do not change.
+- `src/server.js`: new. Local HTTP server, CommonJS, `node:http` only.
+- `public/index.html`, `public/styles.css`, `public/app.js`: new. Plain HTML, CSS and browser JS, with no framework, bundler or CDN.
+- `test/server.test.js`: new server tests.
+- `test/index.test.js`, `test/edge-cases.test.js`: existing. Keep them passing; do not edit.
+- `package.json`: the `server` task adds only `"start": "node src/server.js"` to `scripts`. No other change.
+- `package-lock.json`: do not change.
+- `README.md`: only the final task may change it.
 
-## Public API (names and signatures must not change)
+## Existing library API (must not change)
 - `compileNthRule(formula: string): (index: number) => boolean`
-  - Returns the `nth-check` matcher. Indices are zero-based, while CSS positions are one-based, so `2n+1` matches index 0.
-- `matchingIndices(formula: string, count: number): number[]`
-  - Returns ascending zero-based matches in the range `0 <= i < count`.
-- Export: `module.exports = { compileNthRule, matchingIndices }`
+- `matchingIndices(formula: string, count: number): number[]`, returning ascending zero-based indices
+- Invalid formulas throw the `nth-check` error. The library does not wrap it; the server turns it into a 400.
 
-Invalid formulas throw the error raised by `nth-check`. Do not swallow or wrap it.
+## Server module
+- `module.exports = { createServer }`
+- `createServer(): http.Server` returns a server that is not yet listening.
+- It listens only when `require.main === module`, on host `127.0.0.1` and port `process.env.PORT`, default `3000`. It logs `http://127.0.0.1:<port>`.
+- `PORT` is the only environment variable.
+
+## Routes (GET only; other methods return 405 with a JSON error)
+- `/` -> `public/index.html`, `text/html; charset=utf-8`
+- `/styles.css` -> `public/styles.css`, `text/css; charset=utf-8`
+- `/app.js` -> `public/app.js`, `text/javascript; charset=utf-8`
+- `/api/matches?formula=<string>&count=<integer>` -> JSON
+- Anything else -> 404 JSON error. Static files come from this fixed list, never from a path built from the URL.
+
+## API payloads (`application/json; charset=utf-8`)
+- 200: `{ "formula": "2n+1", "count": 6, "indices": [0, 2, 4] }`
+  - `formula` is the trimmed input. `indices` are ZERO-BASED.
+- All errors: `{ "error": "<readable message>" }`
+- 400 when:
+  - formula is missing or blank after trimming
+  - formula is over 50 characters after trimming (check BEFORE calling the library)
+  - count is missing or is not a plain decimal integer from 0 to 200
+  - `nth-check` rejects the formula (use its message)
+
+## UI rules
+- Display ONE-BASED positions: item number = index + 1, so `2n+1` highlights items 1, 3, 5.
+- Element ids: `rule-form`, `formula-input`, `count-input`, `status`, `error`, `grid`, `presets`
+- Defaults: formula `2n+1`, count `20`. Input limits match the API: `maxlength="50"`, `min="0"`, `max="200"`.
+- Get matches from `/api/matches`; do not reimplement nth parsing in the browser.
+- Insert user or server text with `textContent`, never `innerHTML`.
 
 ## Dependency rule
-`nth-check` is pinned to 1.0.2 ON PURPOSE: the README says this demo needs the known vulnerability GHSA-rp65-9cf3-cjxr. Do not upgrade it, run `npm audit fix`, or add dependencies. Mention audit warnings in the report only. Do not write tests with attack strings or long inputs that trigger slow regex behaviour.
+`nth-check` is pinned to 1.0.2 ON PURPOSE for GHSA-rp65-9cf3-cjxr. Do not upgrade it, run `npm audit fix`, or add dependencies. Do not write attack strings or slow-regex inputs. The length test uses a simple string such as `"1".repeat(51)`, which must be rejected before reaching the library.
 
 ## Commands
 - Install: `npm ci`
 - Test: `npm test` (runs `node --test`)
-- Smoke run: `node -e "const m=require('./src/index.js'); console.log(m.matchingIndices('2n+1', 6))"` should print `[ 0, 2, 4 ]`
-
-There is no server, build step, API route or environment variable.
+- Run: `npm start`, then open `http://127.0.0.1:3000`
 
 ## Conventions
-- Use only `node:test` and `node:assert/strict` for tests, with 2-space indentation, double quotes and semicolons.
-- Do not commit `node_modules`.
-- Change source only for a reproduced bug. If nothing is broken, making no code change is a valid result.
-- Report commands run, real pass/fail counts, and any errors verbatim. Never weaken or delete a test to get a pass.
+- 2-space indentation, double quotes, semicolons, `"use strict"` in JS files.
+- Tests use only `node:test` and `node:assert/strict`.
+- Do not commit `node_modules`, screenshots or scratch files.
+- Report commands run, real pass/fail counts and errors verbatim. Never weaken or delete a test to get a pass. Say plainly what was not checked.
